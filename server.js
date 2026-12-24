@@ -9,7 +9,7 @@ const updateInCollection = (col) => (req, res) => {
     if (!db[col]) db[col] = [];
     let index = db[col].findIndex(it => it.id === req.params.id);
     // recordRev says which copy the caller edited: taken out of the body here (never merged), compared before the merge.
-    let sentRev; if (col === 'orders') { sentRev = req.body.recordRev; delete req.body.recordRev; }
+    let sentRev; if (col === 'orders') { sentRev = req.body?.recordRev; delete req.body?.recordRev; }
 //==== end r01-save-head ====
     // (stand-in for the rest of the save)
     if (index === -1) return res.status(404).json({ error: "Item not found" });
@@ -27,7 +27,7 @@ app.post('/api/v1/orders/:id/items', (req, res) => {
     // caller may not add a line to an order past Technical Review: same 403 and text, before any data refusal); other roles unchanged.
     { const lw = ORDER_LINE_WRITE_DENIED(req, db); if (lw) return res.status(403).json({ error: lw }); } // TKT003X: line routes take the order-line role gate
     { const lk = ORDER_EDIT_LOCKED_REASON(req, order); if (lk) return res.status(403).json({ error: lk }); }
-    { const st = staleRefusal(order, req.body.recordRev); if (st) return res.status(409).json(st); delete req.body.recordRev; } // never stored on a line
+    { const st = staleRefusal(order, req.body?.recordRev); if (st) return res.status(409).json(st); delete req.body?.recordRev; } // never stored on a line
 
     { const rootN = closedRootOfCallOff(order, db.orders || []); if (rootN) return res.status(400).json({ error: `Refused: order ${order.internalOrderNumber} is a call-off of the closed blanket contract ${rootN.internalOrderNumber}; the closed settlement is final - no line can be added.` }); }
 //==== end r02-line-add-head ====
@@ -45,7 +45,7 @@ app.put('/api/v1/orders/:id/items/:itemId', (req, res) => {
     // sales1 changed a line of an IN_PRODUCT_HUB order (200). Other roles and the editable statuses are unchanged.
     { const lw = ORDER_LINE_WRITE_DENIED(req, db); if (lw) return res.status(403).json({ error: lw }); } // TKT003X: line routes take the order-line role gate
     { const lk = ORDER_EDIT_LOCKED_REASON(req, order); if (lk) return res.status(403).json({ error: lk }); }
-    { const st = staleRefusal(order, req.body.recordRev); if (st) return res.status(409).json(st); delete req.body.recordRev; } // never stored on a line
+    { const st = staleRefusal(order, req.body?.recordRev); if (st) return res.status(409).json(st); delete req.body?.recordRev; } // never stored on a line
 
     order.items = order.items || [];
     const itemIdx = order.items.findIndex(it => it.id === req.params.itemId);
